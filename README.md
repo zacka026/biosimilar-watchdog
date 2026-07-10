@@ -1,4 +1,4 @@
-# biosimilar
+# Biosimilar Watchdog
 
 Watches the FDA's [Biosimilar Product Information](https://www.fda.gov/drugs/biosimilars/biosimilar-product-information)
 table for newly approved biosimilars, asks Gemini for a pharmacist-oriented summary of
