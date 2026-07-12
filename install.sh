@@ -10,6 +10,17 @@ SNAPSHOT_DIR="$HOME/.biosimilars"
 CRON_CMD="$VENV_DIR/bin/python $SCRIPT_DIR/biosimilar.py >> $SNAPSHOT_DIR/run.log 2>&1"
 REQUIRED_ENV_VARS=(GEMINI_API_KEY EMAIL_FROM GMAIL_APP_PASSWORD EMAIL_TO)
 
+# A shell `export` doesn't survive a new session, and cron never sources .bashrc/.profile
+# at all - a .env file next to the script is the durable way to hand these vars to this
+# installer (biosimilar.py loads the same file itself, see _load_dotenv()).
+if [[ -f "$SCRIPT_DIR/.env" ]]; then
+    echo "==> Loading environment variables from .env"
+    set -a
+    # shellcheck disable=SC1091
+    source "$SCRIPT_DIR/.env"
+    set +a
+fi
+
 echo "==> Creating virtualenv at $VENV_DIR"
 python3 -m venv "$VENV_DIR"
 

@@ -1,3 +1,5 @@
+from datetime import date
+
 import biosimilar
 from conftest import make_row
 
@@ -36,6 +38,7 @@ def test_main_summarizes_and_sends_when_there_are_new_rows(monkeypatch, capsys):
 
     biosimilar.main()
 
-    assert sent["subject"] == "1 new FDA-approved biosimilar(s)"
+    today_str = date.today().strftime("%B %d, %Y")
+    assert sent["subject"] == f"Biosimilar Watchdog - {today_str}"
     assert "Foo summary." in sent["text_body"]
     assert "pharmacist@example.com" in capsys.readouterr().out

@@ -31,6 +31,30 @@ GEMINI_MODEL = "gemini-flash-lite-latest"
 GMAIL_SMTP_HOST = "smtp.gmail.com"
 GMAIL_SMTP_PORT = 587
 
+DOTENV_PATH = Path(__file__).resolve().parent / ".env"
+
+
+def _load_dotenv(path: Path) -> None:
+    """Load KEY=VALUE pairs from a .env file into the environment.
+
+    A shell `export` only lasts for that shell's session and its children - it doesn't
+    reach a new SSH login, a reboot, or (notably) cron, which never sources .bashrc/.profile
+    at all. A .env file next to the script sidesteps that by giving every invocation, on
+    every system, the same source of truth. Real environment variables (e.g. ones cron was
+    given directly) still take precedence over anything read here.
+    """
+    if not path.exists():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        os.environ.setdefault(key.strip(), value.strip().strip("'\""))
+
+
+_load_dotenv(DOTENV_PATH)
+
 EMAIL_FROM = os.environ.get("EMAIL_FROM")
 EMAIL_TO = os.environ.get("EMAIL_TO")
 GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
@@ -328,12 +352,12 @@ def build_email(rows: list[dict]) -> tuple[str, str, str]:
     formats. Each biosimilar's FDA reference material (the table's "More Information"
     column) is linked so a pharmacist can verify anything before acting on it.
     """
-    subject = f"{len(rows)} new FDA-approved biosimilar(s)"
     today_str = date.today().strftime("%B %d, %Y")
+    subject = f"Biosimilar Watchdog - {today_str}"
 
     text_sections = [
         f"{today_str}\n\n"
-        "The following biosimilar(s) were newly added to the FDA's approved biosimilar "
+        f"{len(rows)} new biosimilar(s) were added to the FDA's approved biosimilar "
         "product list.\n\n"
         f"IMPORTANT: {_DISCLAIMER_TEXT}"
     ]
@@ -360,7 +384,7 @@ def build_email(rows: list[dict]) -> tuple[str, str, str]:
                       Reference product: {html_escape(row['reference_product'])} &middot; Approved {html_escape(row['approval_date'])}
                     </div>
                     <div style="margin-top:12px;">
-                      <span style="display:inline-block;background-color:#eef2ff;color:#4338ca;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:10px;">AI-GENERATED SUMMARY &middot; UNVERIFIED</span>
+                      <span style="display:inline-block;background-color:#eef2ff;color:#4338ca;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:10px;">AI-GENERATED SUMMARY</span>
                       <div style="margin-top:8px;font-size:13px;color:#374151;line-height:1.6;">{summary_html}</div>
                     </div>
                     <div style="margin-top:14px;">
@@ -384,7 +408,7 @@ def build_email(rows: list[dict]) -> tuple[str, str, str]:
             <tr>
               <td style="background-color:#1a3c5e;padding:20px 32px;">
                 <span style="color:#ffffff;font-size:18px;font-weight:bold;">New FDA-Approved Biosimilar{'s' if len(rows) != 1 else ''}</span>
-                <div style="color:#c3d0e0;font-size:12px;margin-top:2px;">{html_escape(today_str)}</div>
+                <div style="color:#c3d0e0;font-size:12px;margin-top:2px;">{len(rows)} new biosimilar(s) &middot; {html_escape(today_str)}</div>
               </td>
             </tr>
             <tr>
@@ -397,7 +421,7 @@ def build_email(rows: list[dict]) -> tuple[str, str, str]:
             {"".join(card_html)}
             <tr>
               <td style="padding:4px 32px 24px;color:#9ca3af;font-size:11px;">
-                Aggregated from <a href="https://www.fda.gov/drugs/biosimilars/approved-biosimilar-products">FDA's approved biosimilar product list</a>.
+                <3 the Biosimilar Watchdog Project &middot; Aggregated from <a href="https://www.fda.gov/drugs/biosimilars/biosimilar-product-information">FDA's approved biosimilar product list</a>.
               </td>
             </tr>
           </table>

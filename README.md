@@ -59,10 +59,14 @@ This creates a virtualenv in `.venv`, installs Playwright + Chromium + the Gemin
 to `~/.biosimilars/run.log`. Email sending uses Python's built-in `smtplib`, so no extra
 package is needed for that part.
 
-Export the environment variables below *before* running `install.sh` so it can carry them
-into the crontab entry; if a variable isn't set at install time, the script prints a warning
-and you'll need to add it yourself with `crontab -e` (one `VAR_NAME=value` line per
-variable, above the cron line).
+Set the environment variables below before running `install.sh` so it can carry them into
+the crontab entry. The recommended way is a `.env` file (`cp .env.example .env`, then fill
+it in) - `install.sh` and `biosimilar.py` both load it automatically, and unlike a shell
+`export`, it survives new sessions, reboots, and cron, none of which see variables you
+merely exported in your terminal. A plain `export` in the shell you run `install.sh` from
+also works for the one-time install step, but won't help the cron job later. If a variable
+still isn't set at install time, the script prints a warning and you'll need to add it
+yourself with `crontab -e` (one `VAR_NAME=value` line per variable, above the cron line).
 
 Re-running `install.sh` is safe - it skips re-registering the cron job if one already
 exists for `biosimilar.py`.
@@ -105,6 +109,10 @@ required-environment-variable checks in `send_email()`.
 | `EMAIL_FROM`         | Yes      | The Gmail address the email is sent from and logged into via SMTP. |
 | `GMAIL_APP_PASSWORD` | Yes      | A 16-character [Google App Password](https://myaccount.google.com/apppasswords) for the `EMAIL_FROM` account. Requires 2-Step Verification to be enabled on that account first - Gmail rejects the regular account password over SMTP. |
 | `EMAIL_TO`           | Yes      | The pharmacist mailing address(es) that receive the notification email. Comma-separate multiple addresses (e.g. `alice@example.com, bob@example.com`). Sent as Bcc, so recipients can't see one another. |
+
+All four can be set via a `.env` file in the project root (see `.env.example`) instead of
+real environment variables - `biosimilar.py` loads it on startup via `_load_dotenv()`,
+falling back to it only for variables not already set in the environment.
 
 `GEMINI_MODEL` (currently `gemini-flash-lite-latest`) is set as a module-level constant in
 `biosimilar.py` rather than an environment variable - change it there if you want a

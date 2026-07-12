@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 import biosimilar
@@ -39,9 +41,22 @@ def test_format_more_information_html_handles_no_links():
 
 # --- build_email -------------------------------------------------------------
 
-def test_build_email_subject_counts_rows():
-    subject, _, _ = biosimilar.build_email([make_row("A"), make_row("B")])
-    assert subject == "2 new FDA-approved biosimilar(s)"
+def test_build_email_subject_is_consistent_and_dated():
+    """The subject stays the same shape run to run (so mail clients thread daily emails
+    together) and carries today's date rather than the row count, which lives in the body
+    instead."""
+    today_str = date.today().strftime("%B %d, %Y")
+    subject_one, _, _ = biosimilar.build_email([make_row("A")])
+    subject_many, _, _ = biosimilar.build_email([make_row("A"), make_row("B")])
+
+    assert subject_one == subject_many == f"Biosimilar Watchdog - {today_str}"
+
+
+def test_build_email_body_includes_row_count():
+    _, text_body, html_body = biosimilar.build_email([make_row("A"), make_row("B")])
+
+    assert "2 new biosimilar(s)" in text_body
+    assert "2 new biosimilar(s)" in html_body
 
 
 def test_build_email_text_body_includes_disclaimer_and_summary():
@@ -90,8 +105,10 @@ def test_build_email_handles_row_with_no_reference_material():
 
 
 def test_build_email_handles_empty_row_list():
+    today_str = date.today().strftime("%B %d, %Y")
     subject, text_body, html_body = biosimilar.build_email([])
-    assert subject == "0 new FDA-approved biosimilar(s)"
+    assert subject == f"Biosimilar Watchdog - {today_str}"
+    assert "0 new biosimilar(s)" in text_body
     assert "AI-generated content" in html_body  # banner still renders
 
 
