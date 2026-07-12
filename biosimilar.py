@@ -7,6 +7,7 @@ import json
 import os
 import smtplib
 import time
+from datetime import date
 from email.message import EmailMessage
 from html import escape as html_escape
 from pathlib import Path
@@ -328,8 +329,10 @@ def build_email(rows: list[dict]) -> tuple[str, str, str]:
     column) is linked so a pharmacist can verify anything before acting on it.
     """
     subject = f"{len(rows)} new FDA-approved biosimilar(s)"
+    today_str = date.today().strftime("%B %d, %Y")
 
     text_sections = [
+        f"{today_str}\n\n"
         "The following biosimilar(s) were newly added to the FDA's approved biosimilar "
         "product list.\n\n"
         f"IMPORTANT: {_DISCLAIMER_TEXT}"
@@ -380,7 +383,8 @@ def build_email(rows: list[dict]) -> tuple[str, str, str]:
           <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:8px;overflow:hidden;">
             <tr>
               <td style="background-color:#1a3c5e;padding:20px 32px;">
-                <span style="color:#ffffff;font-size:18px;font-weight:bold;">Biosimilar Watchdog: New FDA-Approved Biosimilar{'s' if len(rows) != 1 else ''}</span>
+                <span style="color:#ffffff;font-size:18px;font-weight:bold;">New FDA-Approved Biosimilar{'s' if len(rows) != 1 else ''}</span>
+                <div style="color:#c3d0e0;font-size:12px;margin-top:2px;">{html_escape(today_str)}</div>
               </td>
             </tr>
             <tr>
@@ -418,6 +422,12 @@ def send_email(subject: str, text_body: str, html_body: str) -> None:
     this requires 2-Step Verification to be enabled on the account, since Gmail rejects
     plain account-password logins over SMTP), and EMAIL_TO (one address, or multiple
     comma-separated addresses).
+
+    Recipients are passed to send_message() as an explicit to_addrs list rather than via a
+    To/Bcc header, so none of them can see who else is on the list. The To header is set to
+    the standard "undisclosed-recipients" placeholder purely for display - it's never parsed
+    for envelope recipients (which would otherwise route one copy to an empty address, since
+    that placeholder has no real mailbox in it).
     """
     recipients = _parse_email_list(EMAIL_TO)
 
@@ -431,14 +441,14 @@ def send_email(subject: str, text_body: str, html_body: str) -> None:
     message = EmailMessage()
     message["Subject"] = subject
     message["From"] = EMAIL_FROM
-    message["To"] = ", ".join(recipients)
+    message["To"] = "undisclosed-recipients:;"
     message.set_content(text_body)
     message.add_alternative(html_body, subtype="html")
 
     with smtplib.SMTP(GMAIL_SMTP_HOST, GMAIL_SMTP_PORT) as smtp:
         smtp.starttls()
         smtp.login(EMAIL_FROM, GMAIL_APP_PASSWORD)
-        smtp.send_message(message)
+        smtp.send_message(message, from_addr=EMAIL_FROM, to_addrs=recipients)
 
 
 def main() -> None:

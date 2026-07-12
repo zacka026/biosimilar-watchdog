@@ -120,8 +120,10 @@ class FakeSMTP:
     def login(self, user, password):
         self.login_args = (user, password)
 
-    def send_message(self, message):
+    def send_message(self, message, from_addr=None, to_addrs=None):
         self.sent_message = message
+        self.from_addr = from_addr
+        self.to_addrs = to_addrs
 
 
 @pytest.fixture(autouse=True)
@@ -167,7 +169,21 @@ def test_send_email_logs_in_and_sends_multipart_message(email_env):
     message = smtp.sent_message
     assert message["Subject"] == "Subject line"
     assert message["From"] == "sender@example.com"
-    assert message["To"] == "pharmacist@example.com"
+    # Recipients travel as an explicit envelope list, not a To/Bcc header, so no
+    # recipient can see who else received the email.
+    assert message["To"] == "undisclosed-recipients:;"
+    assert "Bcc" not in message
+    assert smtp.from_addr == "sender@example.com"
+    assert smtp.to_addrs == ["pharmacist@example.com"]
     assert message.is_multipart()
     assert "plain body" in message.get_body(preferencelist=("plain",)).get_content()
     assert "<p>html body</p>" in message.get_body(preferencelist=("html",)).get_content()
+
+
+def test_send_email_supports_multiple_comma_separated_recipients(monkeypatch, email_env):
+    monkeypatch.setattr(biosimilar, "EMAIL_TO", "alice@example.com, bob@example.com ,")
+
+    biosimilar.send_email("Subject line", "plain body", "<p>html body</p>")
+
+    smtp = FakeSMTP.instances[0]
+    assert smtp.to_addrs == ["alice@example.com", "bob@example.com"]

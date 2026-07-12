@@ -31,7 +31,8 @@ Each run (`biosimilar.py`, entry point `main()`):
    individual summary, alongside a link to that biosimilar's FDA reference material so a
    pharmacist can verify anything before acting on it.
 5. **Send** - `send_email()` sends that subject/body to `EMAIL_TO` over SMTP, logging into
-   Gmail as `EMAIL_FROM` with an App Password.
+   Gmail as `EMAIL_FROM` with an App Password. Recipients are addressed as Bcc (envelope-only,
+   not a visible header) so multiple recipients on `EMAIL_TO` can't see each other.
 
 If there are no new biosimilars since the last run, no summarization or email happens.
 
@@ -103,7 +104,7 @@ required-environment-variable checks in `send_email()`.
 | `GEMINI_API_KEY`     | Yes      | API key for the Gemini API (used by `google-genai`'s `genai.Client()` to generate the pharmacist summaries). Get one from [Google AI Studio](https://aistudio.google.com/apikey). |
 | `EMAIL_FROM`         | Yes      | The Gmail address the email is sent from and logged into via SMTP. |
 | `GMAIL_APP_PASSWORD` | Yes      | A 16-character [Google App Password](https://myaccount.google.com/apppasswords) for the `EMAIL_FROM` account. Requires 2-Step Verification to be enabled on that account first - Gmail rejects the regular account password over SMTP. |
-| `EMAIL_TO`           | Yes      | The pharmacist mailing address(es) that receive the notification email. Comma-separate multiple addresses (e.g. `alice@example.com, bob@example.com`). |
+| `EMAIL_TO`           | Yes      | The pharmacist mailing address(es) that receive the notification email. Comma-separate multiple addresses (e.g. `alice@example.com, bob@example.com`). Sent as Bcc, so recipients can't see one another. |
 
 `GEMINI_MODEL` (currently `gemini-flash-lite-latest`) is set as a module-level constant in
 `biosimilar.py` rather than an environment variable - change it there if you want a
