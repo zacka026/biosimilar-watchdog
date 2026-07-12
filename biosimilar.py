@@ -407,8 +407,8 @@ def build_email(rows: list[dict]) -> tuple[str, str, str]:
           <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:8px;overflow:hidden;">
             <tr>
               <td style="background-color:#1a3c5e;padding:20px 32px;">
-                <span style="color:#ffffff;font-size:18px;font-weight:bold;">New FDA-Approved Biosimilar{'s' if len(rows) != 1 else ''}</span>
-                <div style="color:#c3d0e0;font-size:12px;margin-top:2px;">{len(rows)} new biosimilar(s) &middot; {html_escape(today_str)}</div>
+                <span style="color:#ffffff;font-size:18px;font-weight:bold;">{len(rows)} New FDA-Approved Biosimilar{'s' if len(rows) != 1 else ''}</span>
+                <div style="color:#c3d0e0;font-size:12px;margin-top:2px;">{html_escape(today_str)}</div>
               </td>
             </tr>
             <tr>
