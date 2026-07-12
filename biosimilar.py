@@ -353,7 +353,7 @@ def build_email(rows: list[dict]) -> tuple[str, str, str]:
     column) is linked so a pharmacist can verify anything before acting on it.
     """
     today_str = date.today().strftime("%B %d, %Y")
-    subject = f"NOTICE: New FDA-Approved Biosimilar(s) - {today_str}"
+    subject = f"NOTICE: New FDA-Approved Biosimilar(s) [{today_str}]"
 
     text_sections = [
         f"{today_str}\n\n"
