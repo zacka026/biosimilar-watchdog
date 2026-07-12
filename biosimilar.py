@@ -35,6 +35,14 @@ EMAIL_TO = os.environ.get("EMAIL_TO")
 GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
 
 
+def _parse_email_list(value: str | None) -> list[str]:
+    """Split a comma-separated EMAIL_TO value into individual addresses, trimming
+    whitespace and dropping empty entries (e.g. from a trailing comma)."""
+    if not value:
+        return []
+    return [addr.strip() for addr in value.split(",") if addr.strip()]
+
+
 def fetch_biosimilar_table(
     url: str = FDA_URL, headless: bool = True, timeout: int = 30000
 ) -> list[dict]:
@@ -332,7 +340,7 @@ def build_email(rows: list[dict]) -> tuple[str, str, str]:
             f"=== {row['biosimilar_name']} ===\n"
             f"Reference product: {row['reference_product']}\n"
             f"Approval date: {row['approval_date']}\n\n"
-            f"AI-generated summary (unverified - see reference material below):\n"
+            f"AI-generated summary:\n"
             f"{row['pharmacist_summary']}\n\n"
             f"FDA reference material:\n{_format_more_information(row['more_information'])}"
         )
@@ -385,7 +393,7 @@ def build_email(rows: list[dict]) -> tuple[str, str, str]:
             {"".join(card_html)}
             <tr>
               <td style="padding:4px 32px 24px;color:#9ca3af;font-size:11px;">
-                Automated notification from the Biosimilar Watchdog project.
+                Aggregated from <a href="https://www.fda.gov/drugs/biosimilars/approved-biosimilar-products">FDA's approved biosimilar product list</a>.
               </td>
             </tr>
           </table>
@@ -408,19 +416,22 @@ def send_email(subject: str, text_body: str, html_body: str) -> None:
     Requires EMAIL_FROM (a Gmail address), GMAIL_APP_PASSWORD (a 16-character Google App
     Password for that address, generated at https://myaccount.google.com/apppasswords -
     this requires 2-Step Verification to be enabled on the account, since Gmail rejects
-    plain account-password logins over SMTP), and EMAIL_TO.
+    plain account-password logins over SMTP), and EMAIL_TO (one address, or multiple
+    comma-separated addresses).
     """
+    recipients = _parse_email_list(EMAIL_TO)
+
     if not EMAIL_FROM:
         raise RuntimeError("EMAIL_FROM environment variable is not set")
     if not GMAIL_APP_PASSWORD:
         raise RuntimeError("GMAIL_APP_PASSWORD environment variable is not set")
-    if not EMAIL_TO:
+    if not recipients:
         raise RuntimeError("EMAIL_TO environment variable is not set")
 
     message = EmailMessage()
     message["Subject"] = subject
     message["From"] = EMAIL_FROM
-    message["To"] = EMAIL_TO
+    message["To"] = ", ".join(recipients)
     message.set_content(text_body)
     message.add_alternative(html_body, subtype="html")
 
@@ -436,7 +447,7 @@ def main() -> None:
         return
     subject, text_body, html_body = build_email(summarize_new_products(new_rows))
     send_email(subject, text_body, html_body)
-    print(f"Sent email to {EMAIL_TO}: {subject}")
+    print(f"Sent email to {', '.join(_parse_email_list(EMAIL_TO))}: {subject}")
 
 
 if __name__ == "__main__":
