@@ -421,7 +421,7 @@ def build_email(rows: list[dict]) -> tuple[str, str, str]:
             {"".join(card_html)}
             <tr>
               <td style="padding:4px 32px 24px;color:#9ca3af;font-size:11px;">
-                <3 the Biosimilar Watchdog Project &middot; Aggregated from <a href="https://www.fda.gov/drugs/biosimilars/biosimilar-product-information">FDA's approved biosimilar product list</a>.
+                ❤️ the Biosimilar Watchdog Project &middot; Aggregated from <a href="https://www.fda.gov/drugs/biosimilars/biosimilar-product-information">FDA's approved biosimilar product list</a>.
               </td>
             </tr>
           </table>
